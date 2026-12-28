@@ -503,6 +503,81 @@
     }
   }
 
+  class PolarityBlock {
+    constructor(x, y, polarity = "+", angle = 0) {
+      this.x = x;
+      this.y = y;
+      this.w = 48;
+      this.h = 28;
+      this.polarity = polarity; // "+" or "-"
+      this.angle = angle; // 0 or Math.PI / 2
+      this.dragging = false;
+      this.locked = false;
+      this.partner = null;
+      this.connectAnim = 0;
+    }
+
+    getBounds() {
+      const vertical = Math.abs(Math.sin(this.angle)) > 0.5;
+      const bw = vertical ? this.h : this.w;
+      const bh = vertical ? this.w : this.h;
+      return { x: this.x - bw / 2, y: this.y - bh / 2, w: bw, h: bh };
+    }
+
+    containsPoint(px, py) {
+      const b = this.getBounds();
+      return px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h;
+    }
+
+    rotate() {
+      if (this.locked) return;
+      this.angle = this.angle === 0 ? Math.PI / 2 : 0;
+    }
+
+    update(dt) {
+      if (this.connectAnim > 0) {
+        this.connectAnim = Math.max(0, this.connectAnim - dt * 1.8);
+      }
+    }
+
+    draw(ctx) {
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.angle);
+
+      const isPos = this.polarity === "+";
+      const baseColor = isPos ? "#ff5c7a" : "#38e8ff";
+      const fillBg = isPos ? "#2b1322" : "#112433";
+
+      // Connection lock pulse
+      if (this.connectAnim > 0) {
+        ctx.strokeStyle = `rgba(255, 220, 120, ${this.connectAnim})`;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(-this.w / 2 - 5, -this.h / 2 - 5, this.w + 10, this.h + 10);
+      }
+
+      // Shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.fillRect(-this.w / 2 + 4, -this.h / 2 + 5, this.w, this.h);
+
+      // Block body
+      ctx.fillStyle = fillBg;
+      ctx.strokeStyle = this.locked ? "#ffd166" : baseColor;
+      ctx.lineWidth = this.dragging ? 3 : 2;
+      ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+      ctx.strokeRect(-this.w / 2, -this.h / 2, this.w, this.h);
+
+      // Polarity symbol (+ or -)
+      ctx.fillStyle = this.locked ? "#ffd166" : baseColor;
+      ctx.font = "bold 16px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(this.polarity, 0, 1);
+
+      ctx.restore();
+    }
+  }
+
   global.ObsidianGame = global.ObsidianGame || {};
   global.ObsidianGame.Entities = {
     Player,
@@ -511,6 +586,7 @@
     Enemy,
     LeyFissure,
     Portal,
+    PolarityBlock,
     circleRectCollide,
     dist,
   };

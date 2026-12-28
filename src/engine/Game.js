@@ -37,6 +37,8 @@
       this.alembics = [];
       this.enemies = [];
       this.fissures = [];
+      this.polarityBlocks = [];
+      this.draggedBlock = null;
       this.portal = null;
       this.essenceHeld = 0;
       this.totalCrystals = 0;
@@ -86,7 +88,7 @@
     }
 
     loadLevel(index) {
-      const { Player, EssenceCrystal, ObsidianAlembic, Enemy, LeyFissure, Portal } =
+      const { Player, EssenceCrystal, ObsidianAlembic, Enemy, LeyFissure, Portal, PolarityBlock } =
         global.ObsidianGame.Entities;
       const data = this.levels[index];
 
@@ -98,6 +100,10 @@
       this.fissures = data.fissures.map(
         (f) => new LeyFissure(f.x, f.y, f.radius, f.period, f.phase)
       );
+      this.polarityBlocks = (data.polarityBlocks || []).map(
+        (b) => new PolarityBlock(b.x, b.y, b.polarity, b.angle)
+      );
+      this.draggedBlock = null;
       this.portal = new Portal(data.portal.x, data.portal.y);
 
       this.essenceHeld = 0;
@@ -184,6 +190,9 @@
       this.environment.update(dt);
       this.player.update(dt, this.input, this.walls, this.renderer, this.audio);
       this.renderer.updateParticles(dt);
+
+      // Polarity Block drag, drop, rotation (Q), and magnetic bridge locking
+      this._updatePolarityBlocks(dt);
 
       // Alchemical Pulse / Interact (E or Click)
       if ((this.input.wasPressed("KeyE") || this.input.pointer.clicked) && this.player.pulseCooldown <= 0) {
@@ -275,6 +284,60 @@
       this._updateHUD(ignitedCount);
     }
 
+    _updatePolarityBlocks(dt) {
+      const { dist } = global.ObsidianGame.Entities;
+      const ptr = this.input.pointer;
+
+      if (ptr.clicked && !this.draggedBlock) {
+        for (const b of this.polarityBlocks) {
+          if (!b.locked && b.containsPoint(ptr.x, ptr.y)) {
+            this.draggedBlock = b;
+            b.dragging = true;
+            break;
+          }
+        }
+      }
+
+      if (this.draggedBlock) {
+        if (ptr.down) {
+          this.draggedBlock.x = Math.max(48, Math.min(912, ptr.x));
+          this.draggedBlock.y = Math.max(48, Math.min(552, ptr.y));
+          if (this.input.wasPressed("KeyQ")) {
+            this.draggedBlock.rotate();
+          }
+        } else {
+          // Drop & check for opposite-polarity bridge connection
+          const dropped = this.draggedBlock;
+          dropped.dragging = false;
+          this.draggedBlock = null;
+
+          for (const other of this.polarityBlocks) {
+            if (other === dropped || other.locked || other.polarity === dropped.polarity) continue;
+            if (dist(dropped.x, dropped.y, other.x, other.y) < 58) {
+              // Snap together into a stable bridge
+              const vertical = Math.abs(Math.sin(other.angle)) > 0.5;
+              dropped.angle = other.angle;
+              dropped.x = vertical ? other.x : other.x + other.w;
+              dropped.y = vertical ? other.y + other.w : other.y;
+              dropped.locked = true;
+              other.locked = true;
+              dropped.partner = other;
+              other.partner = dropped;
+              dropped.connectAnim = 1;
+              other.connectAnim = 1;
+              this.audio.playAlembic();
+              this.renderer.spawnParticles((dropped.x + other.x) / 2, (dropped.y + other.y) / 2, "#ffd166", 18, 130, 0.5);
+              break;
+            }
+          }
+        }
+      }
+
+      for (const b of this.polarityBlocks) {
+        b.update(dt);
+      }
+    }
+
     _updateHUD(ignitedCount = 0) {
       const level = this.levels[this.levelIndex];
       this.ui.hudLevel.textContent = level.name;
@@ -310,6 +373,7 @@
 
       if (this.player) {
         for (const f of this.fissures) f.draw(ctx);
+        for (const b of this.polarityBlocks) b.draw(ctx);
         this.portal.draw(ctx);
 
         // Soft ground shadows

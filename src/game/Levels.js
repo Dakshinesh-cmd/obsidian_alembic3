@@ -54,6 +54,10 @@
         { x: 350, y: 300, radius: 26, period: 3.2, phase: 0 },
         { x: 600, y: 300, radius: 26, period: 3.2, phase: 1.6 },
       ],
+      polarityBlocks: [
+        { x: 180, y: 210, polarity: "+", angle: 0 },
+        { x: 180, y: 390, polarity: "-", angle: 0 },
+      ],
     },
     {
       id: 2,
@@ -118,6 +122,10 @@
         { x: 340, y: 320, radius: 28, period: 2.8, phase: 0.4 },
         { x: 600, y: 260, radius: 28, period: 2.8, phase: 1.8 },
         { x: 830, y: 290, radius: 30, period: 2.6, phase: 0.9 },
+      ],
+      polarityBlocks: [
+        { x: 130, y: 260, polarity: "+", angle: 0 },
+        { x: 340, y: 120, polarity: "-", angle: 0 },
       ],
     },
   ];
