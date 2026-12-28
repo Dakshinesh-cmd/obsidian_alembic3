@@ -10,6 +10,7 @@
       this.width = width;
       this.height = height;
       this.time = 0;
+      this.intensity = 1; // 1.0 = calm (Level 1), 1.5 = intense (Level 2)
 
       // Smoke plumes
       this.smoke = Array.from({ length: 18 }, () => this._makeSmoke(true));
@@ -57,8 +58,12 @@
       };
     }
 
+    setIntensity(value = 1) {
+      this.intensity = value;
+    }
+
     update(dt) {
-      this.time += dt;
+      this.time += dt * this.intensity;
 
       for (const s of this.smoke) {
         s.y -= s.vy * dt;
@@ -272,9 +277,9 @@
 
       // Glowing embers
       for (const e of this.embers) {
-        ctx.fillStyle = "rgba(255, 157, 59, 0.75)";
+        ctx.fillStyle = this.intensity > 1.2 ? "rgba(255, 110, 55, 0.9)" : "rgba(255, 157, 59, 0.72)";
         ctx.beginPath();
-        ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+        ctx.arc(e.x, e.y, e.size * (this.intensity > 1.2 ? 1.25 : 1), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();

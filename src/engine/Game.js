@@ -180,6 +180,7 @@
       this.totalCrystals = this.crystals.length;
       this.levelTime = 0;
       this.levelTimeLimit = index === 1 ? 120 : 0; // Level 2 has a 2:00 countdown challenge
+      this.environment.setIntensity(index === 1 ? 1.5 : 1.0);
       this.tutorialStage = index === 0 ? 1 : 0;
       this.renderer.particles = [];
       this._updateTutorial();
