@@ -262,13 +262,35 @@
       this.pulse = 0;
       this.gearAngle = 0;
       this.fillLevel = 0; // 0..1 for collection flasks
+      this.condensationProgress = 0; // 0..1
+      this.vaporParticles = [];
     }
 
     update(dt) {
       this.pulse += dt * (this.ignited ? 4.5 : 1.8);
       this.gearAngle += dt * (this.ignited ? 3.2 : 0.6);
-      if (this.ignited && this.fillLevel < 1) {
-        this.fillLevel = Math.min(1, this.fillLevel + dt * 0.85);
+
+      if (this.ignited) {
+        if (this.condensationProgress < 1) {
+          this.condensationProgress = Math.min(1, this.condensationProgress + dt * 0.45);
+          this.fillLevel = this.condensationProgress;
+        }
+        // Spawn vapor droplets flowing through left (-1) and right (+1) pipes
+        if (Math.random() < 0.45) {
+          this.vaporParticles.push({
+            side: Math.random() < 0.5 ? -1 : 1,
+            t: 0,
+            speed: 0.9 + Math.random() * 0.5,
+          });
+        }
+      }
+
+      for (let i = this.vaporParticles.length - 1; i >= 0; i--) {
+        const vp = this.vaporParticles[i];
+        vp.t += vp.speed * dt;
+        if (vp.t >= 1) {
+          this.vaporParticles.splice(i, 1);
+        }
       }
     }
 
@@ -301,6 +323,24 @@
       ctx.moveTo(x + 16, y - 10);
       ctx.quadraticCurveTo(x + 32, y - 24, x + 34, y + 4);
       ctx.stroke();
+
+      // Animated vapor particles flowing along the pipes
+      for (const vp of this.vaporParticles) {
+        const t = vp.t;
+        const p0x = x + vp.side * 16;
+        const p0y = y - 10;
+        const p1x = x + vp.side * 32;
+        const p1y = y - 24;
+        const p2x = x + vp.side * 34;
+        const p2y = y + 4;
+        const vx = (1 - t) * (1 - t) * p0x + 2 * (1 - t) * t * p1x + t * t * p2x;
+        const vy = (1 - t) * (1 - t) * p0y + 2 * (1 - t) * t * p1y + t * t * p2y;
+
+        ctx.fillStyle = t > 0.7 ? "#38e8ff" : "rgba(255, 210, 150, 0.85)";
+        ctx.beginPath();
+        ctx.arc(vx, vy, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Left & Right Collection Flasks (pseudo-3D glass bulbs)
       [-34, 34].forEach((fx) => {
