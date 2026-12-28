@@ -47,17 +47,60 @@
         <div class="alembic-emblem">⚗️</div>
         <h1 id="overlay-title">G1332: Obsidian Alembic</h1>
         <p id="overlay-subtitle">
-          Gather unstable Essence Crystals, avoid the Sanctum's constructs, and ignite the Obsidian Alembics to unlock the portal.
+          Gather unstable Essence Crystals, build polarity Glass Bridges, and stabilize the Vitric-Edge Alembics.
         </p>
-        <div id="overlay-controls" class="controls-grid">
-          <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Walk</div>
-          <div><kbd>Shift</kbd> Run &nbsp;|&nbsp; <kbd>Space</kbd> Jump</div>
-          <div><kbd>E</kbd> / <kbd>Click</kbd> Interact &amp; Pulse</div>
-          <div><kbd>Drag</kbd> + <kbd>Q</kbd> Polarity Bridge</div>
-          <div><kbd>F</kbd> Vapor Valve &nbsp;|&nbsp; <kbd>C</kbd> Cool</div>
-          <div><kbd>P</kbd> / <kbd>Esc</kbd> Pause &nbsp;|&nbsp; <kbd>R</kbd> Restart</div>
+
+        <!-- Main Menu Buttons -->
+        <div id="menu-main" class="menu-stack">
+          <button id="btn-start" class="btn-primary">START GAME</button>
+          <button id="btn-levels" class="btn-secondary">LEVEL SELECTION</button>
+          <button id="btn-controls" class="btn-secondary">CONTROLS</button>
+          <button id="btn-settings" class="btn-secondary">SETTINGS</button>
+          <button id="btn-credits" class="btn-secondary">CREDITS</button>
         </div>
-        <div class="overlay-actions">
+
+        <!-- Level Selection Sub-Panel -->
+        <div id="menu-levels" class="menu-panel hidden">
+          <button id="btn-level-1" class="btn-primary">Level 1: Calm Quarry</button>
+          <button id="btn-level-2" class="btn-secondary" disabled>🔒 Level 2: Shattered Crucible</button>
+          <button class="btn-secondary menu-back">← Back</button>
+        </div>
+
+        <!-- Controls Sub-Panel -->
+        <div id="menu-controls" class="menu-panel hidden">
+          <div id="overlay-controls" class="controls-grid">
+            <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Walk</div>
+            <div><kbd>Shift</kbd> Run &nbsp;|&nbsp; <kbd>Space</kbd> Jump</div>
+            <div><kbd>E</kbd> / <kbd>Click</kbd> Interact &amp; Pulse</div>
+            <div><kbd>Drag</kbd> + <kbd>Q</kbd> Polarity Bridge</div>
+            <div><kbd>F</kbd> Vapor Valve &nbsp;|&nbsp; <kbd>C</kbd> Cool</div>
+            <div><kbd>P</kbd> / <kbd>Esc</kbd> Pause &nbsp;|&nbsp; <kbd>R</kbd> Restart</div>
+          </div>
+          <button class="btn-secondary menu-back">← Back</button>
+        </div>
+
+        <!-- Settings Sub-Panel -->
+        <div id="menu-settings" class="menu-panel hidden">
+          <div class="settings-row">
+            <label for="setting-volume">Master Volume</label>
+            <input id="setting-volume" type="range" min="0" max="100" value="70" />
+          </div>
+          <button id="btn-setting-mute" class="btn-secondary">Sound: ON</button>
+          <button class="btn-secondary menu-back">← Back</button>
+        </div>
+
+        <!-- Credits Sub-Panel -->
+        <div id="menu-credits" class="menu-panel hidden">
+          <p class="credits-text">
+            <strong>G1332: Obsidian Alembic</strong><br />
+            2D HTML5 Canvas Alchemical Puzzle Arcade<br />
+            Engine, Procedural Audio &amp; Visuals crafted in JavaScript.
+          </p>
+          <button class="btn-secondary menu-back">← Back</button>
+        </div>
+
+        <!-- Gameplay Status Actions (Pause / Level Complete / Game Over / Victory) -->
+        <div id="overlay-actions" class="overlay-actions hidden">
           <button id="btn-primary" class="btn-primary">Begin Distillation</button>
           <button id="btn-secondary" class="btn-secondary hidden">Restart Level</button>
         </div>

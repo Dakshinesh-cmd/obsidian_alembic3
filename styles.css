@@ -248,6 +248,42 @@ kbd {
   display: none !important;
 }
 
+.menu-stack,
+.menu-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.menu-stack button:active,
+.menu-panel button:active {
+  transform: scale(0.98);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.credits-text {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #dcd6f7;
+  margin-bottom: 10px;
+}
+
 /* Interactive Tutorial Banner */
 .tutorial-banner {
   position: absolute;

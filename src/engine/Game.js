@@ -48,16 +48,75 @@
       this.score = 0;
 
       this._bindUI();
-      this._showOverlay(
-        "G1332: Obsidian Alembic",
-        "Gather unstable Essence Crystals, avoid the Sanctum's constructs, and ignite the Obsidian Alembics to unlock the portal.",
-        "Begin Distillation",
-        false,
-        true
-      );
+      this._showMenuPanel(this.ui.menuMain);
+    }
+
+    _showMenuPanel(panel) {
+      [
+        this.ui.menuMain,
+        this.ui.menuLevels,
+        this.ui.menuControls,
+        this.ui.menuSettings,
+        this.ui.menuCredits,
+        this.ui.overlayActions,
+      ].forEach((el) => el && el.classList.add("hidden"));
+      if (panel) panel.classList.remove("hidden");
+      this.ui.overlay.classList.remove("hidden");
     }
 
     _bindUI() {
+      // Main Menu navigation
+      this.ui.btnStart?.addEventListener("click", () => {
+        this.audio.startAmbience();
+        this.levelIndex = 0;
+        this.loadLevel(0);
+        this.setState(STATE.PLAYING);
+      });
+
+      this.ui.btnLevels?.addEventListener("click", () => {
+        if (this.ui.btnLevel2) {
+          this.ui.btnLevel2.disabled = !this.level2Unlocked;
+          this.ui.btnLevel2.textContent = this.level2Unlocked
+            ? "Level 2: Shattered Crucible"
+            : "🔒 Level 2: Shattered Crucible";
+        }
+        this._showMenuPanel(this.ui.menuLevels);
+      });
+
+      this.ui.btnControls?.addEventListener("click", () => this._showMenuPanel(this.ui.menuControls));
+      this.ui.btnSettings?.addEventListener("click", () => this._showMenuPanel(this.ui.menuSettings));
+      this.ui.btnCredits?.addEventListener("click", () => this._showMenuPanel(this.ui.menuCredits));
+
+      this.ui.menuBackBtns?.forEach((btn) =>
+        btn.addEventListener("click", () => this._showMenuPanel(this.ui.menuMain))
+      );
+
+      this.ui.btnLevel1?.addEventListener("click", () => {
+        this.audio.startAmbience();
+        this.levelIndex = 0;
+        this.loadLevel(0);
+        this.setState(STATE.PLAYING);
+      });
+
+      this.ui.btnLevel2?.addEventListener("click", () => {
+        if (!this.level2Unlocked) return;
+        this.audio.startAmbience();
+        this.levelIndex = 1;
+        this.loadLevel(1);
+        this.setState(STATE.PLAYING);
+      });
+
+      this.ui.settingVolume?.addEventListener("input", (e) => {
+        this.audio.setVolume(Number(e.target.value) / 100);
+      });
+
+      this.ui.btnSettingMute?.addEventListener("click", () => {
+        const muted = this.audio.toggleMute();
+        this.ui.btnSettingMute.textContent = muted ? "Sound: OFF" : "Sound: ON";
+        this.ui.btnMute.textContent = muted ? "🔇" : "🔊";
+      });
+
+      // Gameplay overlay actions
       this.ui.btnPrimary.addEventListener("click", () => {
         if (this.state === STATE.TITLE || this.state === STATE.VICTORY) {
           this.levelIndex = 0;
@@ -181,8 +240,7 @@
       this.ui.overlaySubtitle.textContent = subtitle;
       this.ui.btnPrimary.textContent = primaryText;
       this.ui.btnSecondary.classList.toggle("hidden", !showSecondary);
-      this.ui.controls.classList.toggle("hidden", !showControls);
-      this.ui.overlay.classList.remove("hidden");
+      this._showMenuPanel(this.ui.overlayActions);
     }
 
     start() {
