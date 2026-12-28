@@ -194,6 +194,16 @@
       // Polarity Block drag, drop, rotation (Q), and magnetic bridge locking
       this._updatePolarityBlocks(dt);
 
+      // Toggle Alembic Vapor Routing Valve (F)
+      if (this.input.wasPressed("KeyF")) {
+        for (const alembic of this.alembics) {
+          if (dist(this.player.x, this.player.y, alembic.x, alembic.y) < 85) {
+            alembic.toggleValve();
+            this.audio.playCrystal();
+          }
+        }
+      }
+
       // Alchemical Pulse / Interact (E or Click)
       if ((this.input.wasPressed("KeyE") || this.input.pointer.clicked) && this.player.pulseCooldown <= 0) {
         this.player.triggerInteract();
@@ -352,6 +362,10 @@
       this.ui.hudDashFill.style.width = `${Math.max(0, Math.min(1, dashReady)) * 100}%`;
       this.ui.hudEssence.textContent = `Essence: ${this.essenceHeld}`;
       this.ui.hudAlembics.textContent = `Alembics: ${ignitedCount} / ${this.alembics.length}`;
+      const avgPurity = this.alembics.length
+        ? Math.round(this.alembics.reduce((s, a) => s + a.purity, 0) / this.alembics.length)
+        : 100;
+      this.ui.hudPurity.textContent = `Purity: ${avgPurity}%`;
     }
 
     render() {

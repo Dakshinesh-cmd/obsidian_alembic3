@@ -264,6 +264,13 @@
       this.fillLevel = 0; // 0..1 for collection flasks
       this.condensationProgress = 0; // 0..1
       this.vaporParticles = [];
+      this.routePureTo = "left"; // "left" | "right"
+      this.purity = 100; // 0..100%
+      this.contamination = 0;
+    }
+
+    toggleValve() {
+      this.routePureTo = this.routePureTo === "left" ? "right" : "left";
     }
 
     update(dt) {
@@ -275,10 +282,15 @@
           this.condensationProgress = Math.min(1, this.condensationProgress + dt * 0.45);
           this.fillLevel = this.condensationProgress;
         }
-        // Spawn vapor droplets flowing through left (-1) and right (+1) pipes
+        // Spawn pure (cyan) and impure (crimson) vapor droplets
         if (Math.random() < 0.45) {
+          const pure = Math.random() < 0.72;
+          const targetSide = pure
+            ? this.routePureTo === "left" ? -1 : 1
+            : this.routePureTo === "left" ? 1 : -1;
           this.vaporParticles.push({
-            side: Math.random() < 0.5 ? -1 : 1,
+            side: targetSide,
+            pure,
             t: 0,
             speed: 0.9 + Math.random() * 0.5,
           });
@@ -289,6 +301,10 @@
         const vp = this.vaporParticles[i];
         vp.t += vp.speed * dt;
         if (vp.t >= 1) {
+          if (!vp.pure && vp.side === (this.routePureTo === "left" ? -1 : 1)) {
+            this.contamination = Math.min(100, this.contamination + 5);
+            this.purity = Math.max(0, 100 - this.contamination);
+          }
           this.vaporParticles.splice(i, 1);
         }
       }
@@ -336,7 +352,7 @@
         const vx = (1 - t) * (1 - t) * p0x + 2 * (1 - t) * t * p1x + t * t * p2x;
         const vy = (1 - t) * (1 - t) * p0y + 2 * (1 - t) * t * p1y + t * t * p2y;
 
-        ctx.fillStyle = t > 0.7 ? "#38e8ff" : "rgba(255, 210, 150, 0.85)";
+        ctx.fillStyle = vp.pure ? "#38e8ff" : "#ff5c7a";
         ctx.beginPath();
         ctx.arc(vx, vy, 2.5, 0, Math.PI * 2);
         ctx.fill();
