@@ -8,6 +8,47 @@
     constructor() {
       this.ctx = null;
       this.muted = false;
+      this.volume = 0.7;
+      this.ambienceTimer = null;
+    }
+
+    setVolume(v) {
+      this.volume = Math.max(0, Math.min(1, v));
+    }
+
+    startAmbience() {
+      if (this.ambienceTimer) return;
+      const notes = [110, 130.81, 146.83, 164.81, 130.81, 110, 98, 123.47];
+      let step = 0;
+      this.ambienceTimer = setInterval(() => {
+        if (this.muted || !this.ctx || this.ctx.state !== "running") return;
+        const freq = notes[step % notes.length];
+        this.playTone(freq, 1.4, "sine", 0.035 * this.volume);
+        this.playTone(freq * 1.5, 1.1, "triangle", 0.015 * this.volume);
+        step++;
+      }, 1500);
+    }
+
+    stopAmbience() {
+      if (this.ambienceTimer) {
+        clearInterval(this.ambienceTimer);
+        this.ambienceTimer = null;
+      }
+    }
+
+    playGlassLock() {
+      this.playTone(1046.5, 0.14, "sine", 0.1 * this.volume, 1567.98);
+      setTimeout(() => this.playTone(1318.5, 0.18, "triangle", 0.08 * this.volume), 55);
+    }
+
+    playCondense() {
+      this.playTone(680, 0.09, "sine", 0.05 * this.volume, 920);
+    }
+
+    playVictory() {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+        setTimeout(() => this.playTone(f, 0.35, "triangle", 0.12 * this.volume), i * 110);
+      });
     }
 
     _ensureContext() {
@@ -42,7 +83,7 @@
         osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
       }
 
-      gain.gain.setValueAtTime(volume, now);
+      gain.gain.setValueAtTime(volume * this.volume, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       osc.connect(gain);
