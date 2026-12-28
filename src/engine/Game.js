@@ -196,6 +196,7 @@
         this._showOverlay("Distillation Paused", "Take a breath, Alchemist.", "Resume", true, true);
       } else if (newState === STATE.LEVEL_COMPLETE) {
         this.level2Unlocked = true;
+        this.audio.playVictory();
         const avgPurity = this.alembics.length
           ? Math.round(this.alembics.reduce((s, a) => s + a.purity, 0) / this.alembics.length)
           : 100;
@@ -222,6 +223,7 @@
           false
         );
       } else if (newState === STATE.VICTORY) {
+        this.audio.playVictory();
         const avgPurity = this.alembics.length
           ? Math.round(this.alembics.reduce((s, a) => s + a.purity, 0) / this.alembics.length)
           : 100;
@@ -501,7 +503,7 @@
               other.partner = dropped;
               dropped.connectAnim = 1;
               other.connectAnim = 1;
-              this.audio.playAlembic();
+              this.audio.playGlassLock();
               this.renderer.spawnParticles((dropped.x + other.x) / 2, (dropped.y + other.y) / 2, "#ffd166", 18, 130, 0.5);
               break;
             }
