@@ -17,6 +17,8 @@
       this.shakeIntensity = 0;
       this.camX = 0;
       this.camY = 0;
+      this.zoom = 1;
+      this.targetZoom = 1;
       this.particles = [];
 
       this._onResize = () => this.resize();
@@ -92,13 +94,16 @@
       ctx.fillStyle = "#0d0c14";
       ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
 
-      // Subtle cinematic camera easing toward player
+      // Subtle cinematic camera easing & zoom toward player
       if (player) {
-        const targetX = ((this.logicalWidth / 2 - player.x) * 0.04);
-        const targetY = ((this.logicalHeight / 2 - player.y) * 0.04);
+        this.zoom += (this.targetZoom - this.zoom) * 0.06;
+        const targetX = (this.logicalWidth / 2 - player.x) * 0.04;
+        const targetY = (this.logicalHeight / 2 - player.y) * 0.04;
         this.camX += (targetX - this.camX) * 0.08;
         this.camY += (targetY - this.camY) * 0.08;
-        ctx.translate(this.camX, this.camY);
+        ctx.translate(this.logicalWidth / 2, this.logicalHeight / 2);
+        ctx.scale(this.zoom, this.zoom);
+        ctx.translate(-this.logicalWidth / 2 + this.camX, -this.logicalHeight / 2 + this.camY);
       }
 
       if (this.shakeTime > 0) {
