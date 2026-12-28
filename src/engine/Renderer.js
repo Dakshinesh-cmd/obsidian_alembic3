@@ -15,6 +15,8 @@
 
       this.shakeTime = 0;
       this.shakeIntensity = 0;
+      this.camX = 0;
+      this.camY = 0;
       this.particles = [];
 
       this._onResize = () => this.resize();
@@ -84,11 +86,20 @@
       }
     }
 
-    beginFrame() {
+    beginFrame(player = null) {
       const ctx = this.ctx;
       ctx.save();
       ctx.fillStyle = "#0d0c14";
       ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+
+      // Subtle cinematic camera easing toward player
+      if (player) {
+        const targetX = ((this.logicalWidth / 2 - player.x) * 0.04);
+        const targetY = ((this.logicalHeight / 2 - player.y) * 0.04);
+        this.camX += (targetX - this.camX) * 0.08;
+        this.camY += (targetY - this.camY) * 0.08;
+        ctx.translate(this.camX, this.camY);
+      }
 
       if (this.shakeTime > 0) {
         const ox = (Math.random() - 0.5) * 2 * this.shakeIntensity;

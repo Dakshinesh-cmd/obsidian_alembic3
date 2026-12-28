@@ -451,7 +451,7 @@
     }
 
     render() {
-      this.renderer.beginFrame();
+      this.renderer.beginFrame(this.player);
       const ctx = this.renderer.ctx;
 
       // Volcanic glass quarry parallax backdrop

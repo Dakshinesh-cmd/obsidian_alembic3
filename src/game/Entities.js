@@ -217,17 +217,21 @@
       this.color = color;
       this.collected = false;
       this.bob = Math.random() * Math.PI * 2;
+      this.spin = Math.random() * Math.PI * 2;
     }
 
     update(dt) {
       this.bob += dt * 3.2;
+      this.spin += dt * 2.2;
     }
 
     draw(ctx) {
       if (this.collected) return;
       const yOff = Math.sin(this.bob) * 4;
+      const widthScale = 0.55 + Math.abs(Math.cos(this.spin)) * 0.45;
       ctx.save();
       ctx.translate(this.x, this.y + yOff);
+      ctx.scale(widthScale, 1);
 
       ctx.shadowColor = this.color;
       ctx.shadowBlur = 14;
