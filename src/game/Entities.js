@@ -20,58 +20,79 @@
     constructor(x, y) {
       this.x = x;
       this.y = y;
+      this.z = 0; // Jump height above ground
+      this.vz = 0;
       this.radius = 14;
-      this.speed = 235;
+      this.walkSpeed = 200;
+      this.runSpeed = 310;
       this.hp = 100;
       this.maxHp = 100;
       this.invulnTimer = 0;
 
-      // Dash
-      this.dashCooldown = 0;
-      this.dashMaxCooldown = 1.6;
-      this.dashTimer = 0;
-      this.dashDir = { x: 0, y: 0 };
+      // Animation state: "idle" | "walk" | "run" | "jump" | "interact"
+      this.animState = "idle";
+      this.animTime = 0;
+      this.interactTimer = 0;
 
-      // Pulse
+      // Stamina / Dash-Run
+      this.dashCooldown = 0;
+      this.dashMaxCooldown = 1.2;
+
+      // Pulse / Interact
       this.pulseCooldown = 0;
       this.pulseWave = 0;
       this.facing = { x: 1, y: 0 };
     }
 
     update(dt, input, walls, renderer, audio) {
+      this.animTime += dt;
       if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
       if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
       if (this.pulseCooldown > 0) this.pulseCooldown = Math.max(0, this.pulseCooldown - dt);
       if (this.pulseWave > 0) this.pulseWave = Math.max(0, this.pulseWave - dt * 3.2);
+      if (this.interactTimer > 0) this.interactTimer = Math.max(0, this.interactTimer - dt);
 
       const move = input.getMoveVector();
-      if (move.x !== 0 || move.y !== 0) {
+      const isMoving = move.x !== 0 || move.y !== 0;
+      const isRunning = isMoving && (input.isDown("ShiftLeft") || input.isDown("ShiftRight"));
+
+      // Aim toward mouse when clicking, or toward movement direction
+      if (input.pointer.clicked) {
+        const dx = input.pointer.x - this.x;
+        const dy = input.pointer.y - this.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 1) this.facing = { x: dx / d, y: dy / d };
+      } else if (isMoving) {
         this.facing = { x: move.x, y: move.y };
       }
 
-      // Trigger Dash
-      if ((input.wasPressed("Space") || input.wasPressed("ShiftLeft")) && this.dashCooldown <= 0) {
-        this.dashTimer = 0.16;
-        this.dashCooldown = this.dashMaxCooldown;
-        this.invulnTimer = Math.max(this.invulnTimer, 0.2);
-        this.dashDir = move.x !== 0 || move.y !== 0 ? move : this.facing;
+      // Jump (Space)
+      if (input.wasPressed("Space") && this.z === 0) {
+        this.vz = 290;
         audio.playDash();
-        renderer.spawnParticles(this.x, this.y, "#38e8ff", 10, 130, 0.35);
+        renderer.spawnParticles(this.x, this.y, "#c8b6ff", 8, 80, 0.3);
       }
 
-      let vx = move.x * this.speed;
-      let vy = move.y * this.speed;
-
-      if (this.dashTimer > 0) {
-        this.dashTimer -= dt;
-        vx = this.dashDir.x * 620;
-        vy = this.dashDir.y * 620;
-        if (Math.random() < 0.7) {
-          renderer.spawnParticles(this.x, this.y, "#9b6dff", 2, 40, 0.25);
+      // Vertical jump physics
+      if (this.z > 0 || this.vz !== 0) {
+        this.z += this.vz * dt;
+        this.vz -= 780 * dt;
+        if (this.z <= 0) {
+          this.z = 0;
+          this.vz = 0;
+          renderer.spawnParticles(this.x, this.y, "#9b6dff", 6, 65, 0.25);
         }
       }
 
-      // Move X then Y with wall resolution
+      const speed = isRunning ? this.runSpeed : this.walkSpeed;
+      const vx = move.x * speed;
+      const vy = move.y * speed;
+
+      if (isRunning && Math.random() < 0.35 && this.z === 0) {
+        renderer.spawnParticles(this.x, this.y + 8, "#38e8ff", 1, 35, 0.22);
+      }
+
+      // Smooth X then Y wall collision resolution
       this.x += vx * dt;
       for (const w of walls) {
         if (circleRectCollide(this.x, this.y, this.radius, w.x, w.y, w.w, w.h)) {
@@ -87,6 +108,19 @@
           break;
         }
       }
+
+      // Determine animation state
+      if (this.interactTimer > 0) this.animState = "interact";
+      else if (this.z > 0) this.animState = "jump";
+      else if (isRunning) this.animState = "run";
+      else if (isMoving) this.animState = "walk";
+      else this.animState = "idle";
+    }
+
+    triggerInteract() {
+      this.interactTimer = 0.28;
+      this.pulseCooldown = 0.4;
+      this.pulseWave = 1;
     }
 
     damage(amount, renderer, audio) {
@@ -106,7 +140,7 @@
         ctx.strokeStyle = `rgba(56, 232, 255, ${this.pulseWave * 0.8})`;
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
+        ctx.arc(this.x, this.y - this.z, r, 0, Math.PI * 2);
         ctx.stroke();
       }
 
@@ -114,28 +148,62 @@
         ctx.globalAlpha = 0.45;
       }
 
+      // Animation offsets
+      let bobY = 0;
+      let leanX = 0;
+      if (this.animState === "idle") {
+        bobY = Math.sin(this.animTime * 2.6) * 2;
+      } else if (this.animState === "walk") {
+        bobY = Math.abs(Math.sin(this.animTime * 9)) * -3.5;
+      } else if (this.animState === "run") {
+        bobY = Math.abs(Math.sin(this.animTime * 15)) * -5;
+        leanX = this.facing.x * 3;
+      } else if (this.animState === "interact") {
+        bobY = -4;
+      }
+
+      const drawX = this.x + leanX;
+      const drawY = this.y - this.z + bobY;
+
       // Outer aether glow
-      const grad = ctx.createRadialGradient(this.x, this.y, 4, this.x, this.y, 24);
-      grad.addColorStop(0, "rgba(56, 232, 255, 0.45)");
+      const grad = ctx.createRadialGradient(drawX, drawY, 4, drawX, drawY, 26);
+      grad.addColorStop(0, this.animState === "interact" ? "rgba(255, 157, 59, 0.55)" : "rgba(56, 232, 255, 0.45)");
       grad.addColorStop(1, "rgba(56, 232, 255, 0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(this.x, this.y, 24, 0, Math.PI * 2);
+      ctx.arc(drawX, drawY, 26, 0, Math.PI * 2);
       ctx.fill();
+
+      // Animated feet/stride
+      if (this.animState === "walk" || this.animState === "run") {
+        const stride = Math.sin(this.animTime * (this.animState === "run" ? 15 : 9)) * 6;
+        ctx.fillStyle = "#38e8ff";
+        ctx.beginPath();
+        ctx.arc(drawX - 5, drawY + 11 + stride * 0.5, 3.2, 0, Math.PI * 2);
+        ctx.arc(drawX + 5, drawY + 11 - stride * 0.5, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Alchemist cloak body
       ctx.fillStyle = "#1f1a38";
-      ctx.strokeStyle = "#38e8ff";
+      ctx.strokeStyle = this.animState === "interact" ? "#ff9d3b" : "#38e8ff";
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.arc(drawX, drawY, this.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Core sigil
+      // Alchemical hood/visor sigil
       ctx.fillStyle = "#c8b6ff";
       ctx.beginPath();
-      ctx.arc(this.x + this.facing.x * 4, this.y + this.facing.y * 4, 4.5, 0, Math.PI * 2);
+      ctx.arc(drawX + this.facing.x * 5, drawY + this.facing.y * 5, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Staff orb in facing direction
+      const orbDist = this.animState === "interact" ? 19 : 15;
+      ctx.fillStyle = this.animState === "interact" ? "#ff9d3b" : "#38e8ff";
+      ctx.beginPath();
+      ctx.arc(drawX + this.facing.x * orbDist, drawY + this.facing.y * orbDist, 3.5, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();

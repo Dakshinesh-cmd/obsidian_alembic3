@@ -185,10 +185,9 @@
       this.player.update(dt, this.input, this.walls, this.renderer, this.audio);
       this.renderer.updateParticles(dt);
 
-      // Alchemical Pulse (E or Click)
+      // Alchemical Pulse / Interact (E or Click)
       if ((this.input.wasPressed("KeyE") || this.input.pointer.clicked) && this.player.pulseCooldown <= 0) {
-        this.player.pulseCooldown = 0.45;
-        this.player.pulseWave = 1;
+        this.player.triggerInteract();
         this.audio.playPulse();
 
         // Stun nearby enemies
@@ -247,10 +246,14 @@
         }
       }
 
-      // Update fissures & collision
+      // Update fissures & collision (jumping over z > 10 avoids ground fissures)
       for (const f of this.fissures) {
         f.update(dt);
-        if (f.active && dist(this.player.x, this.player.y, f.x, f.y) < this.player.radius + f.radius - 4) {
+        if (
+          f.active &&
+          this.player.z <= 10 &&
+          dist(this.player.x, this.player.y, f.x, f.y) < this.player.radius + f.radius - 4
+        ) {
           this.player.damage(20, this.renderer, this.audio);
         }
       }
