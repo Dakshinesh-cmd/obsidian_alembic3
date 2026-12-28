@@ -255,11 +255,17 @@
         }
       }
 
-      // Update fissures & collision (jumping over z > 10 avoids ground fissures)
+      // Check if player is physically supported by a locked Glass Bridge
+      const onBridge = this.polarityBlocks.some(
+        (b) => b.locked && b.containsPoint(this.player.x, this.player.y)
+      );
+
+      // Update fissures & collision (jumping over z > 10 or standing on a Glass Bridge avoids ground fissures)
       for (const f of this.fissures) {
         f.update(dt);
         if (
           f.active &&
+          !onBridge &&
           this.player.z <= 10 &&
           dist(this.player.x, this.player.y, f.x, f.y) < this.player.radius + f.radius - 4
         ) {

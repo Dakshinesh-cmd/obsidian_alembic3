@@ -561,11 +561,32 @@
       ctx.fillRect(-this.w / 2 + 4, -this.h / 2 + 5, this.w, this.h);
 
       // Block body
-      ctx.fillStyle = fillBg;
-      ctx.strokeStyle = this.locked ? "#ffd166" : baseColor;
-      ctx.lineWidth = this.dragging ? 3 : 2;
-      ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
-      ctx.strokeRect(-this.w / 2, -this.h / 2, this.w, this.h);
+      if (this.locked) {
+        // Vitric glass bridge deck with glowing edges & reflection
+        ctx.shadowColor = "#38e8ff";
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = "rgba(56, 232, 255, 0.22)";
+        ctx.strokeStyle = "#ffd166";
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+        ctx.strokeRect(-this.w / 2, -this.h / 2, this.w, this.h);
+
+        // Diagonal glass reflection sheen
+        ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+        ctx.beginPath();
+        ctx.moveTo(-this.w / 2 + 6, -this.h / 2 + 2);
+        ctx.lineTo(-this.w / 2 + 18, -this.h / 2 + 2);
+        ctx.lineTo(-this.w / 2 + 8, this.h / 2 - 2);
+        ctx.lineTo(-this.w / 2 + 2, this.h / 2 - 2);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillStyle = fillBg;
+        ctx.strokeStyle = baseColor;
+        ctx.lineWidth = this.dragging ? 3 : 2;
+        ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+        ctx.strokeRect(-this.w / 2, -this.h / 2, this.w, this.h);
+      }
 
       // Polarity symbol (+ or -)
       ctx.fillStyle = this.locked ? "#ffd166" : baseColor;
