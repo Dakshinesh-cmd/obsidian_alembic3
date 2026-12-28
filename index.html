@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>G1332 Obsidian Alembic</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" aria-label="G1332 Obsidian Alembic Game Canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="hud-badge" id="hud-level">Level 1: Basalt Antechamber</div>
+        <div class="hud-bar-wrap">
+          <span class="hud-label">Stability</span>
+          <div class="hud-bar"><div id="hud-hp-fill" class="hud-bar-fill hp"></div></div>
+        </div>
+        <div class="hud-bar-wrap">
+          <span class="hud-label">Dash</span>
+          <div class="hud-bar"><div id="hud-dash-fill" class="hud-bar-fill dash"></div></div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-badge" id="hud-essence">Essence: 0 / 3</div>
+        <div class="hud-badge" id="hud-alembics">Alembics: 0 / 1</div>
+        <button id="btn-mute" class="hud-btn" title="Toggle Sound (M)">🔊</button>
+        <button id="btn-pause" class="hud-btn" title="Pause (P / Esc)">⏸</button>
+      </div>
+    </div>
+
+    <!-- Overlay Screens -->
+    <div id="overlay" class="overlay">
+      <div class="overlay-card" id="overlay-card">
+        <div class="alembic-emblem">⚗️</div>
+        <h1 id="overlay-title">G1332: Obsidian Alembic</h1>
+        <p id="overlay-subtitle">
+          Gather unstable Essence Crystals, avoid the Sanctum's constructs, and ignite the Obsidian Alembics to unlock the portal.
+        </p>
+        <div id="overlay-controls" class="controls-grid">
+          <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</div>
+          <div><kbd>Space</kbd> Aether Dash</div>
+          <div><kbd>E</kbd> / <kbd>Click</kbd> Pulse &amp; Attune</div>
+          <div><kbd>P</kbd> / <kbd>Esc</kbd> Pause</div>
+        </div>
+        <div class="overlay-actions">
+          <button id="btn-primary" class="btn-primary">Begin Distillation</button>
+          <button id="btn-secondary" class="btn-secondary hidden">Restart Level</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Engine & Game Modules -->
+  <script defer src="src/engine/Input.js"></script>
+  <script defer src="src/engine/Audio.js"></script>
+  <script defer src="src/engine/Renderer.js"></script>
+  <script defer src="src/game/Entities.js"></script>
+  <script defer src="src/game/Levels.js"></script>
+  <script defer src="src/engine/Game.js"></script>
+  <script defer src="src/main.js"></script>
+</body>
+</html>

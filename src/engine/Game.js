@@ -1,0 +1,325 @@
+/**
+ * Game.js - Core game loop, state machine, level loading, collision & HUD sync.
+ */
+(function (global) {
+  "use strict";
+
+  const STATE = {
+    TITLE: "TITLE",
+    PLAYING: "PLAYING",
+    PAUSED: "PAUSED",
+    LEVEL_COMPLETE: "LEVEL_COMPLETE",
+    GAME_OVER: "GAME_OVER",
+    VICTORY: "VICTORY",
+  };
+
+  class Game {
+    constructor(canvas, ui) {
+      const { Input, AudioManager, Renderer, LEVELS } = global.ObsidianGame;
+      this.canvas = canvas;
+      this.ui = ui;
+      this.levels = LEVELS;
+
+      this.input = new Input(canvas);
+      this.audio = new AudioManager();
+      this.renderer = new Renderer(canvas, 960, 600);
+
+      this.state = STATE.TITLE;
+      this.levelIndex = 0;
+      this.lastTime = 0;
+      this.rafId = null;
+
+      // Active level entities
+      this.player = null;
+      this.walls = [];
+      this.crystals = [];
+      this.alembics = [];
+      this.enemies = [];
+      this.fissures = [];
+      this.portal = null;
+      this.essenceHeld = 0;
+      this.totalCrystals = 0;
+
+      this._bindUI();
+      this._showOverlay(
+        "G1332: Obsidian Alembic",
+        "Gather unstable Essence Crystals, avoid the Sanctum's constructs, and ignite the Obsidian Alembics to unlock the portal.",
+        "Begin Distillation",
+        false,
+        true
+      );
+    }
+
+    _bindUI() {
+      this.ui.btnPrimary.addEventListener("click", () => {
+        if (this.state === STATE.TITLE || this.state === STATE.VICTORY) {
+          this.levelIndex = 0;
+          this.loadLevel(0);
+          this.setState(STATE.PLAYING);
+        } else if (this.state === STATE.PAUSED) {
+          this.setState(STATE.PLAYING);
+        } else if (this.state === STATE.LEVEL_COMPLETE) {
+          this.levelIndex += 1;
+          this.loadLevel(this.levelIndex);
+          this.setState(STATE.PLAYING);
+        } else if (this.state === STATE.GAME_OVER) {
+          this.loadLevel(this.levelIndex);
+          this.setState(STATE.PLAYING);
+        }
+      });
+
+      this.ui.btnSecondary.addEventListener("click", () => {
+        this.loadLevel(this.levelIndex);
+        this.setState(STATE.PLAYING);
+      });
+
+      this.ui.btnPause.addEventListener("click", () => {
+        if (this.state === STATE.PLAYING) this.setState(STATE.PAUSED);
+        else if (this.state === STATE.PAUSED) this.setState(STATE.PLAYING);
+      });
+
+      this.ui.btnMute.addEventListener("click", () => {
+        const muted = this.audio.toggleMute();
+        this.ui.btnMute.textContent = muted ? "🔇" : "🔊";
+      });
+    }
+
+    loadLevel(index) {
+      const { Player, EssenceCrystal, ObsidianAlembic, Enemy, LeyFissure, Portal } =
+        global.ObsidianGame.Entities;
+      const data = this.levels[index];
+
+      this.player = new Player(data.spawn.x, data.spawn.y);
+      this.walls = data.walls.map((w) => ({ ...w }));
+      this.crystals = data.crystals.map((c) => new EssenceCrystal(c.x, c.y, c.color));
+      this.alembics = data.alembics.map((a) => new ObsidianAlembic(a.x, a.y, a.required));
+      this.enemies = data.enemies.map((e) => new Enemy(e.waypoints, e.speed, e.color));
+      this.fissures = data.fissures.map(
+        (f) => new LeyFissure(f.x, f.y, f.radius, f.period, f.phase)
+      );
+      this.portal = new Portal(data.portal.x, data.portal.y);
+
+      this.essenceHeld = 0;
+      this.totalCrystals = this.crystals.length;
+      this.renderer.particles = [];
+      this._updateHUD();
+    }
+
+    setState(newState) {
+      this.state = newState;
+      if (newState === STATE.PLAYING) {
+        this.ui.overlay.classList.add("hidden");
+        this.ui.hud.classList.remove("hidden");
+      } else if (newState === STATE.PAUSED) {
+        this._showOverlay("Distillation Paused", "Take a breath, Alchemist.", "Resume", true, true);
+      } else if (newState === STATE.LEVEL_COMPLETE) {
+        const nextName = this.levels[this.levelIndex + 1]?.name || "Next Chamber";
+        this._showOverlay(
+          "Chamber Stabilized!",
+          `The Obsidian Alembic resonates. Proceed to ${nextName}.`,
+          "Enter Next Chamber",
+          false,
+          false
+        );
+      } else if (newState === STATE.GAME_OVER) {
+        this._showOverlay(
+          "Stability Shattered",
+          "The Sanctum's hazards overwhelmed your alchemical ward.",
+          "Retry Chamber",
+          false,
+          false
+        );
+      } else if (newState === STATE.VICTORY) {
+        this._showOverlay(
+          "Master of the Obsidian Alembic",
+          "Both chambers are stabilized and the Great Distillation is complete!",
+          "Play Again",
+          false,
+          true
+        );
+      }
+    }
+
+    _showOverlay(title, subtitle, primaryText, showSecondary, showControls) {
+      this.ui.overlayTitle.textContent = title;
+      this.ui.overlaySubtitle.textContent = subtitle;
+      this.ui.btnPrimary.textContent = primaryText;
+      this.ui.btnSecondary.classList.toggle("hidden", !showSecondary);
+      this.ui.controls.classList.toggle("hidden", !showControls);
+      this.ui.overlay.classList.remove("hidden");
+    }
+
+    start() {
+      this.lastTime = performance.now();
+      const loop = (now) => {
+        const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+        this.update(dt);
+        this.render();
+        this.input.endFrame();
+        this.rafId = requestAnimationFrame(loop);
+      };
+      this.rafId = requestAnimationFrame(loop);
+    }
+
+    update(dt) {
+      if (this.input.wasPressed("KeyM")) {
+        const muted = this.audio.toggleMute();
+        this.ui.btnMute.textContent = muted ? "🔇" : "🔊";
+      }
+
+      if (this.input.wasPressed("KeyP") || this.input.wasPressed("Escape")) {
+        if (this.state === STATE.PLAYING) this.setState(STATE.PAUSED);
+        else if (this.state === STATE.PAUSED) this.setState(STATE.PLAYING);
+      }
+
+      if (this.state !== STATE.PLAYING) return;
+
+      const { dist } = global.ObsidianGame.Entities;
+
+      this.player.update(dt, this.input, this.walls, this.renderer, this.audio);
+      this.renderer.updateParticles(dt);
+
+      // Alchemical Pulse (E or Click)
+      if ((this.input.wasPressed("KeyE") || this.input.pointer.clicked) && this.player.pulseCooldown <= 0) {
+        this.player.pulseCooldown = 0.45;
+        this.player.pulseWave = 1;
+        this.audio.playPulse();
+
+        // Stun nearby enemies
+        for (const enemy of this.enemies) {
+          if (dist(this.player.x, this.player.y, enemy.x, enemy.y) < 95) {
+            enemy.stunTimer = 2.0;
+            this.renderer.spawnParticles(enemy.x, enemy.y, "#38e8ff", 10, 90, 0.35);
+          }
+        }
+
+        // Ignite nearby alembic if enough essence
+        for (const alembic of this.alembics) {
+          if (!alembic.ignited && dist(this.player.x, this.player.y, alembic.x, alembic.y) < 75) {
+            if (this.essenceHeld >= alembic.requiredEssence) {
+              this.essenceHeld -= alembic.requiredEssence;
+              alembic.ignited = true;
+              this.audio.playAlembic();
+              this.renderer.triggerShake(5, 0.22);
+              this.renderer.spawnParticles(alembic.x, alembic.y, "#ff9d3b", 24, 160, 0.6);
+            }
+          }
+        }
+      }
+
+      // Collect crystals
+      for (const c of this.crystals) {
+        c.update(dt);
+        if (!c.collected && dist(this.player.x, this.player.y, c.x, c.y) < this.player.radius + 14) {
+          c.collected = true;
+          this.essenceHeld += 1;
+          this.audio.playCrystal();
+          this.renderer.spawnParticles(c.x, c.y, c.color, 14, 120, 0.4);
+        }
+      }
+
+      // Update alembics & check portal unlock
+      let ignitedCount = 0;
+      for (const a of this.alembics) {
+        a.update(dt);
+        if (a.ignited) ignitedCount++;
+      }
+      if (!this.portal.open && ignitedCount === this.alembics.length) {
+        this.portal.open = true;
+        this.audio.playPortal();
+        this.renderer.spawnParticles(this.portal.x, this.portal.y, "#38e8ff", 28, 150, 0.65);
+      }
+
+      // Update enemies & collision
+      for (const enemy of this.enemies) {
+        enemy.update(dt);
+        if (
+          enemy.stunTimer <= 0 &&
+          dist(this.player.x, this.player.y, enemy.x, enemy.y) < this.player.radius + enemy.radius
+        ) {
+          this.player.damage(25, this.renderer, this.audio);
+        }
+      }
+
+      // Update fissures & collision
+      for (const f of this.fissures) {
+        f.update(dt);
+        if (f.active && dist(this.player.x, this.player.y, f.x, f.y) < this.player.radius + f.radius - 4) {
+          this.player.damage(20, this.renderer, this.audio);
+        }
+      }
+
+      // Portal exit
+      this.portal.update(dt);
+      if (this.portal.open && dist(this.player.x, this.player.y, this.portal.x, this.portal.y) < this.player.radius + 18) {
+        if (this.levelIndex + 1 < this.levels.length) {
+          this.setState(STATE.LEVEL_COMPLETE);
+        } else {
+          this.setState(STATE.VICTORY);
+        }
+      }
+
+      if (this.player.hp <= 0) {
+        this.setState(STATE.GAME_OVER);
+      }
+
+      this._updateHUD(ignitedCount);
+    }
+
+    _updateHUD(ignitedCount = 0) {
+      const level = this.levels[this.levelIndex];
+      this.ui.hudLevel.textContent = level.name;
+      this.ui.hudHpFill.style.width = `${(this.player.hp / this.player.maxHp) * 100}%`;
+      const dashReady = 1 - this.player.dashCooldown / this.player.dashMaxCooldown;
+      this.ui.hudDashFill.style.width = `${Math.max(0, Math.min(1, dashReady)) * 100}%`;
+      this.ui.hudEssence.textContent = `Essence: ${this.essenceHeld}`;
+      this.ui.hudAlembics.textContent = `Alembics: ${ignitedCount} / ${this.alembics.length}`;
+    }
+
+    render() {
+      this.renderer.beginFrame();
+      const ctx = this.renderer.ctx;
+
+      // Subtle floor grid
+      ctx.strokeStyle = "rgba(155, 109, 255, 0.06)";
+      ctx.lineWidth = 1;
+      for (let x = 24; x < 936; x += 48) {
+        ctx.beginPath();
+        ctx.moveTo(x, 24);
+        ctx.lineTo(x, 576);
+        ctx.stroke();
+      }
+      for (let y = 24; y < 576; y += 48) {
+        ctx.beginPath();
+        ctx.moveTo(24, y);
+        ctx.lineTo(936, y);
+        ctx.stroke();
+      }
+
+      if (this.player) {
+        for (const f of this.fissures) f.draw(ctx);
+        this.portal.draw(ctx);
+        for (const a of this.alembics) a.draw(ctx, this.essenceHeld);
+        for (const c of this.crystals) c.draw(ctx);
+        for (const e of this.enemies) e.draw(ctx);
+
+        // Obsidian walls
+        for (const w of this.walls) {
+          ctx.fillStyle = "#171426";
+          ctx.fillRect(w.x, w.y, w.w, w.h);
+          ctx.strokeStyle = "rgba(155, 109, 255, 0.32)";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1);
+        }
+
+        this.player.draw(ctx);
+      }
+
+      this.renderer.endFrame();
+    }
+  }
+
+  global.ObsidianGame = global.ObsidianGame || {};
+  global.ObsidianGame.Game = Game;
+})(window);
