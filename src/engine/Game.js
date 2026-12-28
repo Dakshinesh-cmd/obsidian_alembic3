@@ -120,6 +120,7 @@
       this.essenceHeld = 0;
       this.totalCrystals = this.crystals.length;
       this.levelTime = 0;
+      this.levelTimeLimit = index === 1 ? 120 : 0; // Level 2 has a 2:00 countdown challenge
       this.tutorialStage = index === 0 ? 1 : 0;
       this.renderer.particles = [];
       this._updateTutorial();
@@ -219,6 +220,13 @@
       }
 
       this.levelTime += dt;
+      if (this.levelTimeLimit > 0 && this.levelTime >= this.levelTimeLimit) {
+        this.audio.playHit();
+        this.setState(STATE.GAME_OVER);
+        this.ui.overlaySubtitle.textContent =
+          "Time Expired! The Shattered Crucible collapsed before both targets stabilized.";
+        return;
+      }
 
       const { dist } = global.ObsidianGame.Entities;
 
@@ -463,9 +471,13 @@
       this.ui.hudTemp.textContent = `Temp: ${maxTemp}°C`;
       this.ui.hudTemp.style.color = maxTemp >= 75 ? "#ff5c7a" : "#f1eefc";
 
-      const mins = String(Math.floor(this.levelTime / 60)).padStart(2, "0");
-      const secs = String(Math.floor(this.levelTime % 60)).padStart(2, "0");
-      this.ui.hudTimer.textContent = `${mins}:${secs}`;
+      const displaySec = this.levelTimeLimit > 0
+        ? Math.max(0, this.levelTimeLimit - this.levelTime)
+        : this.levelTime;
+      const mins = String(Math.floor(displaySec / 60)).padStart(2, "0");
+      const secs = String(Math.floor(displaySec % 60)).padStart(2, "0");
+      this.ui.hudTimer.textContent = this.levelTimeLimit > 0 ? `⏳ ${mins}:${secs}` : `${mins}:${secs}`;
+      this.ui.hudTimer.style.color = this.levelTimeLimit > 0 && displaySec <= 25 ? "#ff5c7a" : "#f1eefc";
     }
 
     render() {
