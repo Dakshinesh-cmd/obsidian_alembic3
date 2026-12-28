@@ -298,9 +298,11 @@
 
       // Update alembics & check portal unlock or overheating failure
       let ignitedCount = 0;
+      let completedCount = 0;
       for (const a of this.alembics) {
         a.update(dt);
         if (a.ignited) ignitedCount++;
+        if (a.targetCompleted) completedCount++;
         if (a.overheated) {
           this.audio.playHit();
           this.renderer.triggerShake(10, 0.35);
@@ -310,7 +312,7 @@
           return;
         }
       }
-      if (!this.portal.open && ignitedCount === this.alembics.length) {
+      if (!this.portal.open && completedCount === this.alembics.length) {
         this.portal.open = true;
         this.audio.playPortal();
         this.renderer.spawnParticles(this.portal.x, this.portal.y, "#38e8ff", 28, 150, 0.65);
