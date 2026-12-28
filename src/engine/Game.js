@@ -43,6 +43,7 @@
       this.essenceHeld = 0;
       this.totalCrystals = 0;
       this.levelTime = 0;
+      this.tutorialStage = 0;
 
       this._bindUI();
       this._showOverlay(
@@ -115,7 +116,9 @@
       this.essenceHeld = 0;
       this.totalCrystals = this.crystals.length;
       this.levelTime = 0;
+      this.tutorialStage = index === 0 ? 1 : 0;
       this.renderer.particles = [];
+      this._updateTutorial();
       this._updateHUD();
     }
 
@@ -331,6 +334,43 @@
       }
 
       this._updateHUD(ignitedCount);
+      this._updateTutorial();
+    }
+
+    _updateTutorial() {
+      if (!this.ui.tutorialBanner) return;
+      if (this.levelIndex !== 0 || this.state !== STATE.PLAYING || this.tutorialStage === 0) {
+        this.ui.tutorialBanner.classList.add("hidden");
+        return;
+      }
+
+      const { dist } = global.ObsidianGame.Entities;
+      const spawn = this.levels[0].spawn;
+      const hasBridge = this.polarityBlocks.some((b) => b.locked);
+      const ignited = this.alembics.some((a) => a.ignited);
+
+      if (this.tutorialStage === 1 && dist(this.player.x, this.player.y, spawn.x, spawn.y) > 45) {
+        this.tutorialStage = 2;
+      } else if (this.tutorialStage === 2 && hasBridge) {
+        this.tutorialStage = 3;
+      } else if (this.tutorialStage === 3 && (this.essenceHeld >= 3 || ignited)) {
+        this.tutorialStage = 4;
+      } else if (this.tutorialStage === 4 && ignited) {
+        this.tutorialStage = 5;
+      }
+
+      const messages = {
+        1: ["Tutorial 1/5:", "Use WASD or Arrow keys to move (Shift to Run, Space to Jump)."],
+        2: ["Tutorial 2/5:", "Drag + and - Polarity Blocks together (Q to rotate) to build a Glass Bridge."],
+        3: ["Tutorial 3/5:", "Collect all 3 glowing Essence Crystals."],
+        4: ["Tutorial 4/5:", "Press E or Click near the Alembic to ignite it (F: Valve, C: Cool)."],
+        5: ["Tutorial 5/5:", "Enter the unlocked Portal on the right to complete Calm Quarry!"],
+      };
+
+      const [step, text] = messages[this.tutorialStage];
+      this.ui.tutorialStep.textContent = step;
+      this.ui.tutorialText.textContent = text;
+      this.ui.tutorialBanner.classList.remove("hidden");
     }
 
     _updatePolarityBlocks(dt) {

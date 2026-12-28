@@ -247,3 +247,29 @@ kbd {
 .hidden {
   display: none !important;
 }
+
+/* Interactive Tutorial Banner */
+.tutorial-banner {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(18, 16, 30, 0.9);
+  border: 1px solid rgba(56, 232, 255, 0.45);
+  border-radius: 10px;
+  padding: 9px 18px;
+  font-size: 13.5px;
+  color: #f1eefc;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 12;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px);
+}
+
+#tutorial-step {
+  color: #38e8ff;
+  font-weight: 700;
+}
