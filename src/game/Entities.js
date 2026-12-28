@@ -256,52 +256,133 @@
     constructor(x, y, requiredEssence = 3) {
       this.x = x;
       this.y = y;
-      this.radius = 24;
+      this.radius = 28;
       this.requiredEssence = requiredEssence;
       this.ignited = false;
       this.pulse = 0;
+      this.gearAngle = 0;
+      this.fillLevel = 0; // 0..1 for collection flasks
     }
 
     update(dt) {
-      this.pulse += dt * (this.ignited ? 4 : 1.8);
+      this.pulse += dt * (this.ignited ? 4.5 : 1.8);
+      this.gearAngle += dt * (this.ignited ? 3.2 : 0.6);
+      if (this.ignited && this.fillLevel < 1) {
+        this.fillLevel = Math.min(1, this.fillLevel + dt * 0.85);
+      }
     }
 
     draw(ctx, playerEssence) {
       ctx.save();
-      const glowRadius = this.ignited ? 44 + Math.sin(this.pulse) * 6 : 32;
-      const grad = ctx.createRadialGradient(this.x, this.y, 6, this.x, this.y, glowRadius);
+      const x = this.x;
+      const y = this.y;
+
+      // Ambient glow
+      const glowRadius = this.ignited ? 56 + Math.sin(this.pulse) * 6 : 36;
+      const grad = ctx.createRadialGradient(x, y, 6, x, y, glowRadius);
       if (this.ignited) {
-        grad.addColorStop(0, "rgba(255, 157, 59, 0.7)");
+        grad.addColorStop(0, "rgba(255, 157, 59, 0.65)");
         grad.addColorStop(1, "rgba(155, 109, 255, 0)");
       } else {
-        grad.addColorStop(0, "rgba(155, 109, 255, 0.35)");
+        grad.addColorStop(0, "rgba(155, 109, 255, 0.3)");
         grad.addColorStop(1, "rgba(155, 109, 255, 0)");
       }
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(this.x, this.y, glowRadius, 0, Math.PI * 2);
+      ctx.arc(x, y, glowRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Obsidian vessel
-      ctx.fillStyle = "#161324";
-      ctx.strokeStyle = this.ignited ? "#ff9d3b" : "#9b6dff";
-      ctx.lineWidth = 3;
+      // Vapor pipes connecting to left & right collection flasks
+      ctx.strokeStyle = this.ignited ? "#ff9d3b" : "#5e5085";
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.moveTo(x - 16, y - 10);
+      ctx.quadraticCurveTo(x - 32, y - 24, x - 34, y + 4);
+      ctx.moveTo(x + 16, y - 10);
+      ctx.quadraticCurveTo(x + 32, y - 24, x + 34, y + 4);
+      ctx.stroke();
+
+      // Left & Right Collection Flasks (pseudo-3D glass bulbs)
+      [-34, 34].forEach((fx) => {
+        const fy = y + 10;
+        ctx.fillStyle = "rgba(22, 19, 36, 0.9)";
+        ctx.strokeStyle = "#8d7ab8";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(x + fx, fy, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Liquid inside flask
+        if (this.fillLevel > 0) {
+          ctx.fillStyle = this.ignited ? "#38e8ff" : "#9b6dff";
+          ctx.beginPath();
+          ctx.arc(x + fx, fy + 2, 6 * this.fillLevel, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Specular highlight
+        ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.beginPath();
+        ctx.arc(x + fx - 3, fy - 3, 2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Pseudo-3D Obsidian Pedestal Base
+      ctx.fillStyle = "#120f1e";
+      ctx.strokeStyle = "#4b3e70";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 14, 26, 11, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Inner core
-      ctx.fillStyle = this.ignited ? "#ff9d3b" : playerEssence >= this.requiredEssence ? "#38e8ff" : "#4b426b";
+      // Rotating Alchemical Gear Ring
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(this.gearAngle);
+      ctx.strokeStyle = this.ignited ? "#ff9d3b" : "#9b6dff";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 5]);
       ctx.beginPath();
-      ctx.arc(this.x, this.y, 9, 0, Math.PI * 2);
+      ctx.arc(0, 0, 23, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Main Vitric Glass Chamber
+      const chamberGrad = ctx.createRadialGradient(x - 6, y - 6, 3, x, y, 20);
+      chamberGrad.addColorStop(0, "rgba(180, 235, 255, 0.35)");
+      chamberGrad.addColorStop(0.6, "rgba(30, 24, 52, 0.85)");
+      chamberGrad.addColorStop(1, "rgba(15, 12, 26, 0.95)");
+      ctx.fillStyle = chamberGrad;
+      ctx.strokeStyle = this.ignited ? "#ff9d3b" : "#a88cff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x, y, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner distillate core + rising bubble
+      const ready = playerEssence >= this.requiredEssence;
+      ctx.fillStyle = this.ignited ? "#ff9d3b" : ready ? "#38e8ff" : "#4b426b";
+      ctx.beginPath();
+      ctx.arc(x, y, 7 + Math.sin(this.pulse) * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glass specular highlight
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.beginPath();
+      ctx.ellipse(x - 7, y - 7, 4, 2, -Math.PI / 4, 0, Math.PI * 2);
       ctx.fill();
 
       if (!this.ignited) {
-        ctx.fillStyle = "#dcd6f7";
+        ctx.fillStyle = ready ? "#38e8ff" : "#dcd6f7";
         ctx.font = "bold 11px Segoe UI, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(`Press E (${this.requiredEssence} Essence)`, this.x, this.y - 32);
+        ctx.fillText(
+          ready ? `[E / Click] Ignite Vitric Alembic` : `Need ${this.requiredEssence} Essence`,
+          x,
+          y - 34
+        );
       }
       ctx.restore();
     }
