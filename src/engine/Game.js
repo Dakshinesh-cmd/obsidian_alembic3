@@ -42,6 +42,7 @@
       this.portal = null;
       this.essenceHeld = 0;
       this.totalCrystals = 0;
+      this.levelTime = 0;
 
       this._bindUI();
       this._showOverlay(
@@ -81,6 +82,11 @@
         else if (this.state === STATE.PAUSED) this.setState(STATE.PLAYING);
       });
 
+      this.ui.btnRestart.addEventListener("click", () => {
+        this.loadLevel(this.levelIndex);
+        this.setState(STATE.PLAYING);
+      });
+
       this.ui.btnMute.addEventListener("click", () => {
         const muted = this.audio.toggleMute();
         this.ui.btnMute.textContent = muted ? "🔇" : "🔊";
@@ -108,6 +114,7 @@
 
       this.essenceHeld = 0;
       this.totalCrystals = this.crystals.length;
+      this.levelTime = 0;
       this.renderer.particles = [];
       this._updateHUD();
     }
@@ -180,10 +187,17 @@
         else if (this.state === STATE.PAUSED) this.setState(STATE.PLAYING);
       }
 
+      if (this.input.wasPressed("KeyR") && this.state === STATE.PLAYING) {
+        this.loadLevel(this.levelIndex);
+        return;
+      }
+
       if (this.state !== STATE.PLAYING) {
         this.environment.update(dt * 0.4);
         return;
       }
+
+      this.levelTime += dt;
 
       const { dist } = global.ObsidianGame.Entities;
 
@@ -390,6 +404,10 @@
         : 20;
       this.ui.hudTemp.textContent = `Temp: ${maxTemp}°C`;
       this.ui.hudTemp.style.color = maxTemp >= 75 ? "#ff5c7a" : "#f1eefc";
+
+      const mins = String(Math.floor(this.levelTime / 60)).padStart(2, "0");
+      const secs = String(Math.floor(this.levelTime % 60)).padStart(2, "0");
+      this.ui.hudTimer.textContent = `${mins}:${secs}`;
     }
 
     render() {
