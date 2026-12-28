@@ -15,7 +15,7 @@
 
   class Game {
     constructor(canvas, ui) {
-      const { Input, AudioManager, Renderer, LEVELS } = global.ObsidianGame;
+      const { Input, AudioManager, Renderer, QuarryEnvironment, LEVELS } = global.ObsidianGame;
       this.canvas = canvas;
       this.ui = ui;
       this.levels = LEVELS;
@@ -23,6 +23,7 @@
       this.input = new Input(canvas);
       this.audio = new AudioManager();
       this.renderer = new Renderer(canvas, 960, 600);
+      this.environment = new QuarryEnvironment(960, 600);
 
       this.state = STATE.TITLE;
       this.levelIndex = 0;
@@ -173,10 +174,14 @@
         else if (this.state === STATE.PAUSED) this.setState(STATE.PLAYING);
       }
 
-      if (this.state !== STATE.PLAYING) return;
+      if (this.state !== STATE.PLAYING) {
+        this.environment.update(dt * 0.4);
+        return;
+      }
 
       const { dist } = global.ObsidianGame.Entities;
 
+      this.environment.update(dt);
       this.player.update(dt, this.input, this.walls, this.renderer, this.audio);
       this.renderer.updateParticles(dt);
 
@@ -281,8 +286,11 @@
       this.renderer.beginFrame();
       const ctx = this.renderer.ctx;
 
+      // Volcanic glass quarry parallax backdrop
+      this.environment.drawBackdrop(ctx, this.player);
+
       // Subtle floor grid
-      ctx.strokeStyle = "rgba(155, 109, 255, 0.06)";
+      ctx.strokeStyle = "rgba(155, 109, 255, 0.05)";
       ctx.lineWidth = 1;
       for (let x = 24; x < 936; x += 48) {
         ctx.beginPath();
@@ -300,20 +308,31 @@
       if (this.player) {
         for (const f of this.fissures) f.draw(ctx);
         this.portal.draw(ctx);
+
+        // Soft ground shadows
+        this.environment.drawEntityShadows(ctx, [
+          this.player,
+          ...this.alembics,
+          ...this.enemies,
+        ]);
+
         for (const a of this.alembics) a.draw(ctx, this.essenceHeld);
         for (const c of this.crystals) c.draw(ctx);
         for (const e of this.enemies) e.draw(ctx);
 
-        // Obsidian walls
-        for (const w of this.walls) {
-          ctx.fillStyle = "#171426";
-          ctx.fillRect(w.x, w.y, w.w, w.h);
-          ctx.strokeStyle = "rgba(155, 109, 255, 0.32)";
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1);
-        }
+        // Pseudo-3D obsidian walls with beveled glass top & drop shadows
+        this.environment.drawPseudo3DWalls(ctx, this.walls);
 
         this.player.draw(ctx);
+
+        // Dynamic lighting, rising smoke, embers, and vignette
+        this.environment.drawAtmosphereAndLighting(
+          ctx,
+          this.player,
+          this.alembics,
+          this.crystals,
+          this.fissures
+        );
       }
 
       this.renderer.endFrame();
