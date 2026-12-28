@@ -44,6 +44,8 @@
       this.totalCrystals = 0;
       this.levelTime = 0;
       this.tutorialStage = 0;
+      this.level2Unlocked = false;
+      this.score = 0;
 
       this._bindUI();
       this._showOverlay(
@@ -130,26 +132,40 @@
       } else if (newState === STATE.PAUSED) {
         this._showOverlay("Distillation Paused", "Take a breath, Alchemist.", "Resume", true, true);
       } else if (newState === STATE.LEVEL_COMPLETE) {
+        this.level2Unlocked = true;
+        const avgPurity = this.alembics.length
+          ? Math.round(this.alembics.reduce((s, a) => s + a.purity, 0) / this.alembics.length)
+          : 100;
+        const levelScore =
+          500 +
+          avgPurity * 5 +
+          Math.max(0, Math.round(120 - this.levelTime)) * 3 +
+          Math.round(this.player.hp * 2);
+        this.score += levelScore;
         const nextName = this.levels[this.levelIndex + 1]?.name || "Next Chamber";
         this._showOverlay(
           "Chamber Stabilized!",
-          `The Obsidian Alembic resonates. Proceed to ${nextName}.`,
-          "Enter Next Chamber",
-          false,
+          `Purity: ${avgPurity}% | Score: +${levelScore} (Total: ${this.score}). ${nextName} unlocked!`,
+          "Enter Level 2",
+          true,
           false
         );
       } else if (newState === STATE.GAME_OVER) {
         this._showOverlay(
           "Stability Shattered",
-          "The Sanctum's hazards overwhelmed your alchemical ward.",
+          `The Sanctum's hazards overwhelmed your alchemical ward. Final Score: ${this.score}`,
           "Retry Chamber",
           false,
           false
         );
       } else if (newState === STATE.VICTORY) {
+        const avgPurity = this.alembics.length
+          ? Math.round(this.alembics.reduce((s, a) => s + a.purity, 0) / this.alembics.length)
+          : 100;
+        this.score += 1000 + avgPurity * 5;
         this._showOverlay(
           "Master of the Obsidian Alembic",
-          "Both chambers are stabilized and the Great Distillation is complete!",
+          `Both chambers stabilized! Final Purity: ${avgPurity}% | Total Score: ${this.score}`,
           "Play Again",
           false,
           true
