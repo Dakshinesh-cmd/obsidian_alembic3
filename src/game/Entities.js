@@ -267,6 +267,17 @@
       this.routePureTo = "left"; // "left" | "right"
       this.purity = 100; // 0..100%
       this.contamination = 0;
+      this.temperature = 20; // °C (Safe <= 75, Critical >= 100)
+      this.overheated = false;
+    }
+
+    cool(amount = 28) {
+      this.temperature = Math.max(20, this.temperature - amount);
+    }
+
+    addHeat(amount = 12) {
+      this.temperature = Math.min(100, this.temperature + amount);
+      if (this.temperature >= 100) this.overheated = true;
     }
 
     toggleValve() {
@@ -281,6 +292,11 @@
         if (this.condensationProgress < 1) {
           this.condensationProgress = Math.min(1, this.condensationProgress + dt * 0.45);
           this.fillLevel = this.condensationProgress;
+        }
+        // Temperature rises during active distillation
+        this.temperature = Math.min(100, this.temperature + dt * 5.5);
+        if (this.temperature >= 100) {
+          this.overheated = true;
         }
         // Spawn pure (cyan) and impure (crimson) vapor droplets
         if (Math.random() < 0.45) {
@@ -430,7 +446,12 @@
       ctx.ellipse(x - 7, y - 7, 4, 2, -Math.PI / 4, 0, Math.PI * 2);
       ctx.fill();
 
-      if (!this.ignited) {
+      if (this.temperature >= 75) {
+        ctx.fillStyle = this.temperature >= 90 ? "#ff4d6d" : "#ff9d3b";
+        ctx.font = "bold 11px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`⚠ OVERHEATING (${Math.round(this.temperature)}°C) [C] Cool`, x, y - 36);
+      } else if (!this.ignited) {
         ctx.fillStyle = ready ? "#38e8ff" : "#dcd6f7";
         ctx.font = "bold 11px Segoe UI, sans-serif";
         ctx.textAlign = "center";

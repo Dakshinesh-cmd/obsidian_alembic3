@@ -14,6 +14,7 @@
       hudEssence: document.getElementById("hud-essence"),
       hudAlembics: document.getElementById("hud-alembics"),
       hudPurity: document.getElementById("hud-purity"),
+      hudTemp: document.getElementById("hud-temp"),
       btnMute: document.getElementById("btn-mute"),
       btnPause: document.getElementById("btn-pause"),
       overlay: document.getElementById("overlay"),

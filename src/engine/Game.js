@@ -194,6 +194,17 @@
       // Polarity Block drag, drop, rotation (Q), and magnetic bridge locking
       this._updatePolarityBlocks(dt);
 
+      // Coolant Vent (C) to cool nearby alembic
+      if (this.input.wasPressed("KeyC")) {
+        for (const alembic of this.alembics) {
+          if (dist(this.player.x, this.player.y, alembic.x, alembic.y) < 95) {
+            alembic.cool(28);
+            this.audio.playDash();
+            this.renderer.spawnParticles(alembic.x, alembic.y, "#38e8ff", 14, 110, 0.45);
+          }
+        }
+      }
+
       // Toggle Alembic Vapor Routing Valve (F)
       if (this.input.wasPressed("KeyF")) {
         for (const alembic of this.alembics) {
@@ -242,11 +253,19 @@
         }
       }
 
-      // Update alembics & check portal unlock
+      // Update alembics & check portal unlock or overheating failure
       let ignitedCount = 0;
       for (const a of this.alembics) {
         a.update(dt);
         if (a.ignited) ignitedCount++;
+        if (a.overheated) {
+          this.audio.playHit();
+          this.renderer.triggerShake(10, 0.35);
+          this.setState(STATE.GAME_OVER);
+          this.ui.overlaySubtitle.textContent =
+            "Thermal Runaway! The Vitric-Edge Alembic overheated past 100°C.";
+          return;
+        }
       }
       if (!this.portal.open && ignitedCount === this.alembics.length) {
         this.portal.open = true;
@@ -366,6 +385,11 @@
         ? Math.round(this.alembics.reduce((s, a) => s + a.purity, 0) / this.alembics.length)
         : 100;
       this.ui.hudPurity.textContent = `Purity: ${avgPurity}%`;
+      const maxTemp = this.alembics.length
+        ? Math.round(Math.max(...this.alembics.map((a) => a.temperature)))
+        : 20;
+      this.ui.hudTemp.textContent = `Temp: ${maxTemp}°C`;
+      this.ui.hudTemp.style.color = maxTemp >= 75 ? "#ff5c7a" : "#f1eefc";
     }
 
     render() {
