@@ -8,8 +8,8 @@
   const LEVELS = [
     {
       id: 1,
-      name: "Level 1: Basalt Antechamber",
-      subtitle: "Collect 3 Essence Crystals, ignite the Obsidian Alembic, and enter the Portal.",
+      name: "Level 1: Calm Quarry",
+      subtitle: "Collect 3 Essence Crystals, bridge the fissure with Polarity Blocks, and ignite the Alembic.",
       spawn: { x: 100, y: 300 },
       portal: { x: 860, y: 300 },
       walls: [
@@ -18,45 +18,34 @@
         { x: 0, y: 576, w: 960, h: 24 },
         { x: 0, y: 0, w: 24, h: 600 },
         { x: 936, y: 0, w: 24, h: 600 },
-        // Inner obsidian pillars
-        { x: 250, y: 120, w: 40, h: 140 },
-        { x: 250, y: 340, w: 40, h: 140 },
-        { x: 650, y: 120, w: 40, h: 140 },
-        { x: 650, y: 340, w: 40, h: 140 },
+        // Beginner-friendly obsidian pillars
+        { x: 260, y: 120, w: 36, h: 120 },
+        { x: 260, y: 360, w: 36, h: 120 },
+        { x: 660, y: 120, w: 36, h: 120 },
+        { x: 660, y: 360, w: 36, h: 120 },
       ],
       crystals: [
-        { x: 160, y: 100, color: "#38e8ff" },
-        { x: 480, y: 95, color: "#38e8ff" },
-        { x: 480, y: 505, color: "#38e8ff" },
+        { x: 170, y: 120, color: "#38e8ff" },
+        { x: 480, y: 110, color: "#38e8ff" },
+        { x: 480, y: 490, color: "#38e8ff" },
       ],
       alembics: [{ x: 480, y: 300, required: 3 }],
       enemies: [
         {
           waypoints: [
-            { x: 360, y: 160 },
-            { x: 580, y: 160 },
-            { x: 580, y: 440 },
-            { x: 360, y: 440 },
+            { x: 750, y: 140 },
+            { x: 750, y: 460 },
           ],
-          speed: 110,
-          color: "#ff5c7a",
-        },
-        {
-          waypoints: [
-            { x: 760, y: 130 },
-            { x: 760, y: 470 },
-          ],
-          speed: 120,
+          speed: 85,
           color: "#ff9d3b",
         },
       ],
       fissures: [
-        { x: 350, y: 300, radius: 26, period: 3.2, phase: 0 },
-        { x: 600, y: 300, radius: 26, period: 3.2, phase: 1.6 },
+        { x: 355, y: 300, radius: 26, period: 3.6, phase: 0 },
       ],
       polarityBlocks: [
-        { x: 180, y: 210, polarity: "+", angle: 0 },
-        { x: 180, y: 390, polarity: "-", angle: 0 },
+        { x: 190, y: 240, polarity: "+", angle: 0 },
+        { x: 190, y: 360, polarity: "-", angle: 0 },
       ],
     },
     {
