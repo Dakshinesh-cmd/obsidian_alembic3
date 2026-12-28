@@ -257,12 +257,14 @@
   }
 
   class ObsidianAlembic {
-    constructor(x, y, requiredEssence = 3) {
+    constructor(x, y, requiredEssence = 3, label = "Alembic") {
       this.x = x;
       this.y = y;
       this.radius = 28;
       this.requiredEssence = requiredEssence;
+      this.label = label;
       this.ignited = false;
+      this.targetCompleted = false;
       this.pulse = 0;
       this.gearAngle = 0;
       this.fillLevel = 0; // 0..1 for collection flasks
@@ -296,6 +298,8 @@
         if (this.condensationProgress < 1) {
           this.condensationProgress = Math.min(1, this.condensationProgress + dt * 0.45);
           this.fillLevel = this.condensationProgress;
+        } else {
+          this.targetCompleted = true;
         }
         // Temperature rises during active distillation
         this.temperature = Math.min(100, this.temperature + dt * 5.5);
@@ -460,10 +464,19 @@
         ctx.font = "bold 11px Segoe UI, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(
-          ready ? `[E / Click] Ignite Vitric Alembic` : `Need ${this.requiredEssence} Essence`,
+          ready ? `[E / Click] Ignite ${this.label}` : `${this.label}: ${this.requiredEssence} Essence`,
           x,
           y - 34
         );
+      }
+
+      // Independent target purity & completion indicator below vessel
+      if (this.ignited) {
+        ctx.fillStyle = this.targetCompleted ? "#38e8ff" : "#ffd166";
+        ctx.font = "bold 10px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        const status = this.targetCompleted ? "✓" : `${Math.round(this.condensationProgress * 100)}%`;
+        ctx.fillText(`${this.label} ${status} | P:${Math.round(this.purity)}%`, x, y + 36);
       }
       ctx.restore();
     }

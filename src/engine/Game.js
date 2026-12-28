@@ -104,7 +104,9 @@
       this.player = new Player(data.spawn.x, data.spawn.y);
       this.walls = data.walls.map((w) => ({ ...w }));
       this.crystals = data.crystals.map((c) => new EssenceCrystal(c.x, c.y, c.color));
-      this.alembics = data.alembics.map((a) => new ObsidianAlembic(a.x, a.y, a.required));
+      this.alembics = data.alembics.map(
+        (a) => new ObsidianAlembic(a.x, a.y, a.required, a.label)
+      );
       this.enemies = data.enemies.map((e) => new Enemy(e.waypoints, e.speed, e.color));
       this.fissures = data.fissures.map(
         (f) => new LeyFissure(f.x, f.y, f.radius, f.period, f.phase)

@@ -73,8 +73,8 @@
         { x: 830, y: 500, color: "#c8b6ff" },
       ],
       alembics: [
-        { x: 340, y: 165, required: 2 },
-        { x: 620, y: 435, required: 2 },
+        { x: 340, y: 165, required: 2, label: "Target A" },
+        { x: 620, y: 435, required: 2, label: "Target B" },
       ],
       enemies: [
         {
@@ -110,6 +110,8 @@
       polarityBlocks: [
         { x: 140, y: 210, polarity: "+", angle: 0 },
         { x: 140, y: 390, polarity: "-", angle: 0 },
+        { x: 520, y: 210, polarity: "+", angle: 0 },
+        { x: 700, y: 210, polarity: "-", angle: 0 },
       ],
     },
   ];
